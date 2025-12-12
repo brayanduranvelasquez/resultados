@@ -41,7 +41,7 @@ export default function RifacilPage() {
   // Generar tickets al montar
   useEffect(() => {
     const REEL_COUNT = 8;
-    const CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_";
+    const CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     const newTickets: string[] = [];
 
     for (let i = 0; i < 50; i++) {

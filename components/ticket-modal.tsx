@@ -29,8 +29,10 @@ export default function TicketModal({ visible, winningCode, onClose }: TicketMod
           border: "4px solid #00449F",
         }}
       >
-        <div className="mb-6">
-          <Ticket ticketNumber={winningCode} endDate="2025-12-19" ticket_price_dolar="5" />
+        <div className="mb-6 flex flex-col justify-center items-center gap-4 py-3">
+          <p className="text-5xl font-bold">{winningCode}</p>
+          <img src="https://api-slam.rifacil.tech/uploads/awards/bd1o3ccpge7netpnc8gjz3id.jpg" alt="aty" className="w-full h-full max-w-[300px]" />
+          <p className="text-xl font-semibold">LAVADORA DE MUESTRA</p>
         </div>
 
         <button
