@@ -15,7 +15,7 @@ interface ReelState {
 const ReelStage = forwardRef<ReelStageRef>((_, ref) => {
   const REEL_COUNT = 8;
   const CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  const STOP_INTERVAL = 1000;
+  const STOP_INTERVAL = 300;
 
   const [reels, setReels] = useState<ReelState[]>(
     Array(REEL_COUNT)
