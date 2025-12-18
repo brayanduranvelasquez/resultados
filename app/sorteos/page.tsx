@@ -42,6 +42,7 @@ interface LotteryItem {
   fullname: string;
   revealed: boolean;
   round: number;
+  position: number;
 }
 
 export default function RifacilPage() {
@@ -118,10 +119,10 @@ export default function RifacilPage() {
         // Filter only drawn winners for DISPLAY
         const drawnWinners = data.data.filter((winner: any) => winner.drawn === true);
 
-        return drawnWinners.map((winner: any, index: number) => ({
-          id: (round - 1) * 100 + index + 1,
+        return drawnWinners.map((winner: any) => ({
+          id: winner.id,
           code: winner.code || "--------",
-          prize: winner.award?.name || `Premio ${index + 1} - Ronda ${round}`,
+          prize: winner.award?.name || `Premio ${winner.position} - Ronda ${round}`,
           cedula: winner.dni || "N/A",
           fullname:
             winner.first_name && winner.last_name
@@ -129,6 +130,7 @@ export default function RifacilPage() {
               : "GANADOR POR ANUNCIAR",
           revealed: true,
           round: round,
+          position: winner.position,
         }));
       };
 
@@ -183,14 +185,14 @@ export default function RifacilPage() {
         statusText: `Preparado para comenzar`,
       }));
 
-      // Update winners state with only drawn winners, sorted by position in descending order (newest first)
+      // Update winners state with only drawn winners, sorted by position in ascending order (smallest number first)
       setWinners({
         1:
-          round1Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => b.position - a.position) || [],
+          round1Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => a.position - b.position) || [],
         2:
-          round2Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => b.position - a.position) || [],
+          round2Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => a.position - b.position) || [],
         3:
-          round3Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => b.position - a.position) || [],
+          round3Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => a.position - b.position) || [],
       });
     } catch (err) {
       console.error("Error fetching tickets:", err);
@@ -237,16 +239,16 @@ export default function RifacilPage() {
     };
   }, []);
 
-  const markTicketAsDrawn = async (winnerId: number) => {
+  const markTicketAsDrawn = async (roundNumber: number) => {
     try {
-      console.log("🚀 Marking ticket as drawn:", winnerId);
-      const result = await apiRequest(`/winners/drawn/${winnerId}`, {
+      console.log("🚀 Marking next ticket as drawn for round:", roundNumber);
+      const result = await apiRequest(`/winners/drawn/${roundNumber}`, {
         method: "POST",
       });
-      console.log("✅ Ticket marked as drawn successfully:", result);
+      console.log(`✅ Next ticket for round ${roundNumber} marked as drawn successfully:`, result);
       return result;
     } catch (err) {
-      console.error(`❌ Error marking ticket ${winnerId} as drawn:`, err);
+      console.error(`❌ Error marking next ticket for round ${roundNumber} as drawn:`, err);
       throw err;
     }
   };
@@ -369,8 +371,8 @@ export default function RifacilPage() {
     // Get all items for the round
     let roundData = [...lotteryData.filter((item) => item.round === round)];
 
-    // Sort by position in descending order (newest first)
-    roundData.sort((a, b) => b.id - a.id);
+    // Sort by position in ascending order (smallest number first)
+    roundData.sort((a, b) => a.position - b.position);
 
     if (view === "tickets") {
       return roundData;
@@ -424,13 +426,16 @@ export default function RifacilPage() {
             <thead>
               <tr>
                 <th className="col-index">#</th>
-                <th className="col-code">CÓDIGO</th>
-                <th className="col-prize">PREMIO</th>
+                {currentSubView !== "winners" && (
+                  <>
+                    <th className="col-code">CÓDIGO</th>
+                    <th className="col-prize">PREMIO</th>
+                  </>
+                )}
                 {currentSubView === "winners" && (
                   <>
                     <th>C.I.</th>
                     <th>NOMBRE</th>
-                    <th>POSICIÓN</th>
                   </>
                 )}
               </tr>
@@ -440,29 +445,32 @@ export default function RifacilPage() {
                 roundWinners.length > 0 ? (
                   roundWinners.map((winner) => (
                     <tr key={winner.id} className="row-revealed">
-                      <td className="col-index">{winner.id}</td>
-                      <td className="col-code">{winner.code}</td>
-                      <td className="col-prize">{winner.award.name}</td>
+                      <td className="col-index">{winner.position}°</td>
                       <td>{winner.dni}</td>
                       <td>{`${winner.first_name} ${winner.last_name}`}</td>
-                      <td className="font-bold">{winner.position}°</td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="text-center py-4 text-gray-400">
-                      No hay ganadores registrados aún
+                    <td colSpan={3} className="text-center py-4 text-gray-400">
+                      No hay ganadores aún
                     </td>
                   </tr>
                 )
-              ) : (
+              ) : data.length > 0 ? (
                 data.map((item) => (
                   <tr key={item.id} className={item.revealed ? "row-revealed" : "row-pending"}>
-                    <td className="col-index">{item.id}</td>
+                    <td className="col-index">{item.position}°</td>
                     <td className="col-code">{item.code}</td>
                     <td className="col-prize">{item.prize}</td>
                   </tr>
                 ))
+              ) : (
+                <tr>
+                  <td colSpan={3} className="text-center py-4 text-gray-400">
+                    No hay tickets aún
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
