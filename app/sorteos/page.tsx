@@ -101,6 +101,7 @@ export default function RifacilPage() {
   const fetchTickets = useCallback(async () => {
     try {
       setIsLoading(true);
+      setError(null);
       // Fetch all tickets for each round using apiRequest
       const [round1Data, round2Data, round3Data] = await Promise.all([
         apiRequest("/winners/giveaways/1"),
@@ -457,7 +458,7 @@ export default function RifacilPage() {
 
   const renderTable = () => {
     if (error) {
-      return <div className="p-4 text-center text-red-500">{error}</div>;
+      return <div className="p-4 text-center text-red-500">Error de conexión. Compruebe la conexión.</div>;
     }
 
     let data: LotteryItem[] = [];
