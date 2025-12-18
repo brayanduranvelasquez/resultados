@@ -9,59 +9,6 @@ import ConfettiCanvas from "@/components/confetti-canvas"
 const REEL_COUNT = 8
 const CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
-const VENEZUELAN_NAMES = [
-  "Juan",
-  "José",
-  "Carlos",
-  "Luis",
-  "Pedro",
-  "Miguel",
-  "Jesús",
-  "Antonio",
-  "Ana",
-  "María",
-  "Carmen",
-  "Rosa",
-  "Elena",
-  "Isabel",
-  "Francis",
-  "Yorgelis",
-]
-const VENEZUELAN_SURNAMES = [
-  "Pérez",
-  "González",
-  "Rodríguez",
-  "Hernández",
-  "García",
-  "Martínez",
-  "López",
-  "Sánchez",
-  "Ramírez",
-  "Castillo",
-  "Flores",
-  "Rojas",
-]
-
-const PRIZE_POOL = [
-  "Lavadora Doble Tina 6Kg",
-  "Aire Acondicionado Split",
-  "Nevera Vertical 100L",
-  "TV LED 32 pulgadas",
-  "Licuadora 3 Velocidades",
-  "Plancha Vapor Vertical",
-  "Microondas 20L Digital",
-  "Freidora de Aire 3L",
-  "Cafetera Prensa Francesa",
-  "Ventilador de Torre 40w",
-  "Tostadora 2 Ranuras",
-  "Batidora de Mano 250w",
-  "Set de Ollas Antiadherentes (5 Piezas)",
-  "Juego de Sartenes (3 Piezas)",
-  "Horno Eléctrico 42L",
-  "Sandwichera Antiadherente",
-  "Procesadora de Alimentos 400w",
-]
-
 interface Award {
   id: string
   raffle_id: string
@@ -107,6 +54,7 @@ export default function RifacilPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isInitialLoading, setIsInitialLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [tickets, setTickets] = useState<{ [key: number]: string[] }>({ 1: [], 2: [], 3: [] })
 
   const [round1State, setRound1State] = useState({
     isSpinning: false,
@@ -184,101 +132,85 @@ export default function RifacilPage() {
     }
   }, [])
 
-  useEffect(() => {
-    const data: LotteryItem[] = []
-    const round1Tickets: string[] = []
-    const round2Tickets: string[] = []
-    const round3Tickets: string[] = []
-
-    // Ronda 1: 50 tickets
-    for (let i = 0; i < 50; i++) {
-      let code = ""
-      for (let j = 0; j < REEL_COUNT; j++) {
-        code += CHARS[Math.floor(Math.random() * CHARS.length)]
-      }
-      round1Tickets.push(code)
-
-      const name = VENEZUELAN_NAMES[Math.floor(Math.random() * VENEZUELAN_NAMES.length)]
-      const surname = VENEZUELAN_SURNAMES[Math.floor(Math.random() * VENEZUELAN_SURNAMES.length)]
-      const cedula = `V-${Math.floor(Math.random() * (30000000 - 10000000) + 10000000).toLocaleString("es-VE")}`
-
-      data.push({
-        id: i + 1,
-        code: code,
-        prize: PRIZE_POOL[i % PRIZE_POOL.length],
-        cedula: cedula,
-        fullname: `${name} ${surname}`,
-        revealed: false,
-        round: 1,
-      })
-    }
-
-    // Ronda 2: 50 tickets
-    for (let i = 0; i < 50; i++) {
-      let code = ""
-      for (let j = 0; j < REEL_COUNT; j++) {
-        code += CHARS[Math.floor(Math.random() * CHARS.length)]
-      }
-      round2Tickets.push(code)
-
-      const name = VENEZUELAN_NAMES[Math.floor(Math.random() * VENEZUELAN_NAMES.length)]
-      const surname = VENEZUELAN_SURNAMES[Math.floor(Math.random() * VENEZUELAN_SURNAMES.length)]
-      const cedula = `V-${Math.floor(Math.random() * (30000000 - 10000000) + 10000000).toLocaleString("es-VE")}`
-
-      data.push({
-        id: 50 + i + 1,
-        code: code,
-        prize: PRIZE_POOL[i % PRIZE_POOL.length],
-        cedula: cedula,
-        fullname: `${name} ${surname}`,
-        revealed: false,
-        round: 2,
-      })
-    }
-
-    // Ronda 3: 42 tickets
-    for (let i = 0; i < 42; i++) {
-      let code = ""
-      for (let j = 0; j < REEL_COUNT; j++) {
-        code += CHARS[Math.floor(Math.random() * CHARS.length)]
-      }
-      round3Tickets.push(code)
-
-      const name = VENEZUELAN_NAMES[Math.floor(Math.random() * VENEZUELAN_NAMES.length)]
-      const surname = VENEZUELAN_SURNAMES[Math.floor(Math.random() * VENEZUELAN_SURNAMES.length)]
-      const cedula = `V-${Math.floor(Math.random() * (30000000 - 10000000) + 10000000).toLocaleString("es-VE")}`
-
-      data.push({
-        id: 100 + i + 1,
-        code: code,
-        prize: PRIZE_POOL[i % PRIZE_POOL.length],
-        cedula: cedula,
-        fullname: `${name} ${surname}`,
-        revealed: false,
-        round: 3,
-      })
-    }
-
-    setLotteryData(data)
-    setRound1State((prev) => ({ ...prev, tickets: round1Tickets }))
-    setRound2State((prev) => ({ ...prev, tickets: round2Tickets }))
-    setRound3State((prev) => ({ ...prev, tickets: round3Tickets }))
-    
-    // Fetch winners for all rounds
-    const fetchAllWinners = async () => {
+  const fetchTickets = useCallback(async () => {
+    try {
       setIsLoading(true)
-      try {
-        await Promise.all([1, 2, 3].map(round => fetchWinners(round)))
-      } catch (err) {
-        console.error('Error fetching winners:', err)
-        setError(`Error al cargar los ganadores: ${err instanceof Error ? err.message : String(err)}`)
-      } finally {
-        setIsLoading(false)
-        setIsInitialLoading(false)
-      }
+      // Fetch all tickets for each round
+      const [round1Response, round2Response, round3Response] = await Promise.all([
+        fetch('https://h01pbf9c-3333.use2.devtunnels.ms/winners/giveaways/1'),
+        fetch('https://h01pbf9c-3333.use2.devtunnels.ms/winners/giveaways/2'),
+        fetch('https://h01pbf9c-3333.use2.devtunnels.ms/winners/giveaways/3')
+      ]);
+
+      const [round1Data, round2Data, round3Data] = await Promise.all([
+        round1Response.json(),
+        round2Response.json(),
+        round3Response.json()
+      ]);
+
+      const processRoundData = (data: any, round: number) => {
+        if (!data.data || !Array.isArray(data.data)) return [];
+        
+        return data.data.map((winner: any, index: number) => ({
+          id: (round - 1) * 100 + index + 1,
+          code: winner.code || '--------',
+          prize: winner.award?.name || `Premio ${index + 1} - Ronda ${round}`,
+          cedula: winner.dni || 'N/A',
+          fullname: winner.first_name && winner.last_name 
+            ? `${winner.first_name} ${winner.last_name}`.toUpperCase() 
+            : 'GANADOR POR ANUNCIAR',
+          revealed: winner.drawn || false,
+          round: round
+        }));
+      };
+
+      const round1Items = processRoundData(round1Data, 1);
+      const round2Items = processRoundData(round2Data, 2);
+      const round3Items = processRoundData(round3Data, 3);
+
+      const allItems = [...round1Items, ...round2Items, ...round3Items];
+      setLotteryData(allItems);
+
+      // Set up tickets for each round
+      setTickets({
+        1: round1Items.map((item: any) => item.code),
+        2: round2Items.map((item: any) => item.code),
+        3: round3Items.map((item: any) => item.code)
+      });
+
+      // Initialize round states with ticket counts
+      setRound1State(prev => ({
+        ...prev,
+        tickets: round1Items.map((item: any) => item.code),
+        statusText: `Listo con ${round1Items.length} tickets`
+      }));
+
+      setRound2State(prev => ({
+        ...prev,
+        tickets: round2Items.map((item: any) => item.code),
+        statusText: `Listo con ${round2Items.length} tickets`
+      }));
+
+      setRound3State(prev => ({
+        ...prev,
+        tickets: round3Items.map((item: any) => item.code),
+        statusText: `Listo con ${round3Items.length} tickets`
+      }));
+
+      // Fetch winners to update the UI
+      await Promise.all([1, 2, 3].map(round => fetchWinners(round)));
+      
+    } catch (err) {
+      console.error('Error fetching tickets:', err);
+      setError(`Error al cargar los tickets: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setIsLoading(false);
+      setIsInitialLoading(false);
     }
-    
-    fetchAllWinners()
+  }, []);
+
+  useEffect(() => {
+    fetchTickets();
   }, [fetchWinners])
 
   const toggleFullscreen = () => {
@@ -308,18 +240,18 @@ export default function RifacilPage() {
     if (round === 1) {
       state = round1State
       setState = setRound1State
-      totalPrizes = 50
+      totalPrizes = state.tickets.length
     } else if (round === 2) {
       state = round2State
       setState = setRound2State
-      totalPrizes = 50
+      totalPrizes = state.tickets.length
     } else {
       state = round3State
       setState = setRound3State
-      totalPrizes = 42
+      totalPrizes = state.tickets.length
     }
 
-    // Verificar si ya se alcanzó el límite de premios
+    // Verificar si ya se alcanzó el límite de premios o no hay tickets
     if (state.isSpinning || state.tickets.length === 0 || state.currentTicketIndex >= totalPrizes) {
       return
     }
@@ -376,10 +308,13 @@ export default function RifacilPage() {
   }
 
   const getRoundData = (round: number, view: string) => {
+    const roundData = lotteryData.filter((item) => item.round === round);
+    
     if (view === "tickets") {
-      return lotteryData.filter((item) => item.round === round)
+      return roundData;
     } else {
-      return lotteryData.filter((item) => item.round === round && item.revealed)
+      // For winners view, show revealed tickets or tickets that have been drawn
+      return roundData.filter(item => item.revealed);
     }
   }
 
