@@ -3,15 +3,10 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { Maximize2, Minimize2, Loader2 } from "lucide-react"
 import ReelStage from "@/components/reel-stage"
-import TicketModal from "@/components/ticket-modal"
 import ConfettiCanvas from "@/components/confetti-canvas"
 import { useAuth } from "@/contexts/AuthContext"
 import { useRouter } from "next/navigation"
-import LoginForm from "@/components/LoginForm"
 import { apiRequest } from "@/lib/api"
-
-const REEL_COUNT = 8
-const CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 interface Award {
   id: string
@@ -70,8 +65,6 @@ export default function RifacilPage() {
   const [tickets, setTickets] = useState<{ [key: number]: string[] }>({ 1: [], 2: [], 3: [] })
   const [allTicketsData, setAllTicketsData] = useState<{ [key: number]: Winner[] }>({ 1: [], 2: [], 3: [] })
 
-
-
   const [round1State, setRound1State] = useState({
     isSpinning: false,
     statusText: "Preparado para comenzar",
@@ -101,50 +94,6 @@ export default function RifacilPage() {
 
   const confettiRef = useRef<{ fire: () => void } | null>(null)
   const reelStageRef = useRef<{ spin: (code: string) => void } | null>(null)
-
-  const fetchWinners = useCallback(async (round: number) => {
-    try {
-      const result = await apiRequest(`/winners/giveaways/${round}`)
-      if (result.message === "Sorteo obtenido" && result.data && result.data.length > 0) {
-        // Filter only drawn winners
-        const drawnWinners = result.data.filter((winner: Winner) => winner.drawn === true)
-        // Sort winners by position
-        const sortedWinners = [...drawnWinners].sort((a: Winner, b: Winner) => a.position - b.position)
-        
-        setWinners(prev => ({
-          ...prev,
-          [round]: sortedWinners
-        }))
-        
-        // Update lottery data with winners
-        setLotteryData(prevData => {
-          const newData = [...prevData]
-          sortedWinners.forEach((winner: Winner) => {
-            // Find the winner by position in the current round
-            const winnerIndex = newData.findIndex(
-              item => item.round === round && 
-              item.id === winner.position // Match by position in the round
-            )
-            
-            if (winnerIndex !== -1) {
-              newData[winnerIndex] = {
-                ...newData[winnerIndex],
-                code: winner.code, // Use the code from the API
-                revealed: true,
-                prize: winner.award.name,
-                fullname: `${winner.first_name} ${winner.last_name}`.toUpperCase(),
-                cedula: winner.dni
-              }
-            }
-          })
-          return newData
-        })
-      }
-    } catch (err) {
-      setError(`Error al cargar los ganadores de la ronda ${round}: ${err instanceof Error ? err.message : String(err)}`)
-      console.error(`Error fetching round ${round} winners:`, err)
-    }
-  }, [])
 
   const fetchTickets = useCallback(async () => {
     try {
@@ -216,21 +165,21 @@ export default function RifacilPage() {
         ...prev,
         tickets: allRound1Codes,
         currentTicketIndex: round1DrawnCount,
-        statusText: `Listo con ${allRound1Codes.length} tickets`
+        statusText: `Preparado para comenzar`
       }));
 
       setRound2State(prev => ({
         ...prev,
         tickets: allRound2Codes,
         currentTicketIndex: round2DrawnCount,
-        statusText: `Listo con ${allRound2Codes.length} tickets`
+        statusText: `Preparado para comenzar`
       }));
 
       setRound3State(prev => ({
         ...prev,
         tickets: allRound3Codes,
         currentTicketIndex: round3DrawnCount,
-        statusText: `Listo con ${allRound3Codes.length} tickets`
+        statusText: `Preparado para comenzar`
       }));
 
       // Update winners state with only drawn winners
@@ -719,12 +668,6 @@ export default function RifacilPage() {
                 <i className="fa-solid fa-user-check"></i> Ganadores
               </div>
             </div>
-          </div>
-
-          <div className={`nav-item ${currentTab === "final" ? "active" : ""}`}>
-            <button className="nav-btn" onClick={() => switchTab("final")}>
-              <i className="fa-solid fa-trophy"></i> <span>Ronda Final</span>
-            </button>
           </div>
         </div>
       </nav>

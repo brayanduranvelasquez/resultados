@@ -64,7 +64,8 @@ const ConfettiCanvas = forwardRef<ConfettiCanvasRef>((_, ref) => {
 
   const animateLoop = () => {
     const canvas = canvasRef.current
-    const ctx = canvas?.getContext("2d")
+    if (!canvas) return
+    const ctx = canvas.getContext("2d")
     if (!ctx) return
 
     if (particlesRef.current.length === 0) {

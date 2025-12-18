@@ -4,6 +4,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import LoginForm from '@/components/LoginForm'
 import { useRouter } from 'next/navigation'
 import { LogOut } from 'lucide-react'
+import { Button } from "@/components/ui/button"
+import { Trophy } from "lucide-react"
 
 export default function Page() {
   const { isAuthenticated, logout, user } = useAuth()
@@ -20,7 +22,7 @@ export default function Page() {
           <div className="flex justify-between items-center mb-8">
             <div>
               <h1 className="text-4xl font-black text-white mb-2">
-                RI<span className="text-orange-400">FÁCIL</span> 2025
+                ADMINISTRADOR
               </h1>
               <p className="text-blue-200">Bienvenido, {user?.email}</p>
             </div>
@@ -34,29 +36,30 @@ export default function Page() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <button
-              onClick={() => router.push('/sorteos')}
-              className="group relative overflow-hidden bg-linear-to-br from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white rounded-xl p-8 shadow-lg transition-all duration-300 transform hover:scale-105"
-            >
-              <div className="relative z-10">
-                <div className="text-6xl mb-4">🎲</div>
-                <h2 className="text-2xl font-bold mb-2">Sorteos</h2>
-                <p className="text-orange-100">Gestionar sorteos en vivo</p>
-              </div>
-              <div className="absolute inset-0 bg-white/0 group-hover:bg-white/10 transition-all duration-300"></div>
-            </button>
+            <div className="bg-white/5 backdrop-blur-lg rounded-xl p-6 border border-white/10">
+              <div className="text-6xl mb-4">🎟️</div>
+              <h2 className="text-2xl font-bold text-white mb-2">Sorteos</h2>
+              <p className="text-blue-200 mb-4">Mostrar las rondas de los sorteos</p>
+              <Button 
+                onClick={() => router.push('/sorteos')} 
+                className="w-full bg-linear-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700"
+              >
+                Ver Sorteos
+              </Button>
+            </div>
 
-            <button
-              onClick={() => router.push('/admin')}
-              className="group relative overflow-hidden bg-linear-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-xl p-8 shadow-lg transition-all duration-300 transform hover:scale-105"
-            >
-              <div className="relative z-10">
-                <div className="text-6xl mb-4">⚙️</div>
-                <h2 className="text-2xl font-bold mb-2">Administración</h2>
-                <p className="text-blue-100">Panel de administración</p>
-              </div>
-              <div className="absolute inset-0 bg-white/0 group-hover:bg-white/10 transition-all duration-300"></div>
-            </button>
+            <div className="bg-white/5 backdrop-blur-lg rounded-xl p-6 border border-white/10">
+              <div className="text-6xl mb-4">🏆</div>
+              <h2 className="text-2xl font-bold text-white mb-2">Grandes Ganadores</h2>
+              <p className="text-blue-200 mb-4">Descubre a los afortunados ganadores</p>
+              <Button 
+                onClick={() => router.push('/grandes-ganadores')} 
+                className="w-full bg-linear-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700"
+              >
+                <Trophy className="w-5 h-5 mr-2" />
+                Ver Ganadores
+              </Button>
+            </div>
           </div>
         </div>
       </div>

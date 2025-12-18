@@ -1,4 +1,5 @@
-const API_BASE_URL = 'https://h01pbf9c-3333.use2.devtunnels.ms';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URl || 'http://localhost:3000';
+console.log(API_BASE_URL, 'API_BASE_URL');
 
 export const getAuthToken = (): string | null => {
   if (typeof window !== 'undefined') {
