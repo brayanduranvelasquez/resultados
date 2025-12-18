@@ -93,21 +93,13 @@ export default function GrandesGanadores() {
     return (
       <div className="min-h-screen bg-linear-to-br from-blue-900 via-blue-800 to-blue-950 flex items-center justify-center p-6">
         <div className="max-w-4xl mx-auto text-center">
-          <div className="relative inline-block mb-8">
+          <div className="relative inline-block mb-10">
             <div className="absolute -inset-4 bg-linear-to-r from-blue-400 to-blue-600 rounded-full opacity-70 blur-xl"></div>
             <div className="relative bg-linear-to-br from-blue-700 to-blue-900 p-8 rounded-2xl shadow-2xl border border-opacity-20 border-blue-300">
-              <div className="text-8xl mb-6 animate-bounce">🎉</div>
+              <div className="text-8xl mb-6 animate-bounce mt-10">🎉</div>
               <h1 className="text-5xl font-extrabold text-transparent bg-clip-text bg-linear-to-br from-blue-200 to-white mb-6">
                 ¡Sorteo en Progreso!
               </h1>
-              <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
-                Estamos emocionados de anunciar que el sorteo está en marcha. ¡Mantente atento porque pronto revelaremos a los afortunados ganadores!
-              </p>
-              <div className="flex justify-center space-x-4">
-                <div className="px-6 py-3 bg-linear-to-br from-blue-500 to-blue-600 rounded-full text-white font-medium shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300">
-                  🔔 Activar notificaciones
-                </div>
-              </div>
             </div>
             <div className="mt-8">
               <p className="text-blue-300 text-sm flex items-center justify-center">
