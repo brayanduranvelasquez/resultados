@@ -93,6 +93,8 @@ export default function RifacilPage() {
     tickets: [] as string[],
   });
 
+  const [isShowingAll, setIsShowingAll] = useState(false);
+
   const confettiRef = useRef<{ fire: () => void } | null>(null);
   const reelStageRef = useRef<{ spin: (code: string) => void } | null>(null);
 
@@ -240,6 +242,7 @@ export default function RifacilPage() {
   }, []);
 
   const markTicketAsDrawn = async (roundNumber: number) => {
+    if (isShowingAll) return; // Skip individual marking when showing all winners
     try {
       console.log("🚀 Marking next ticket as drawn for round:", roundNumber);
       const result = await apiRequest(`/winners/drawn/${roundNumber}`, {
@@ -250,6 +253,76 @@ export default function RifacilPage() {
     } catch (err) {
       console.error(`❌ Error marking next ticket for round ${roundNumber} as drawn:`, err);
       throw err;
+    }
+  };
+
+  const showAllWinnersRapidly = async (round: number) => {
+    let state, setState, totalPrizes;
+
+    if (round === 1) {
+      state = round1State;
+      setState = setRound1State;
+      totalPrizes = 50; // Total prizes for round 1
+    } else if (round === 2) {
+      state = round2State;
+      setState = setRound2State;
+      totalPrizes = 50; // Total prizes for round 2
+    } else {
+      state = round3State;
+      setState = setRound3State;
+      totalPrizes = 42; // Total prizes for round 3
+    }
+
+    if (state.isSpinning || state.tickets.length === 0 || state.currentTicketIndex >= totalPrizes) {
+      return;
+    }
+
+    setIsShowingAll(true);
+    const remainingTickets = state.tickets.slice(state.currentTicketIndex);
+
+    // Process all remaining tickets
+    for (let i = 0; i < remainingTickets.length; i++) {
+      const isLastWinner = i === remainingTickets.length - 1;
+      const targetCode = remainingTickets[i];
+      const isLastPrize = state.currentTicketIndex + i === totalPrizes - 1;
+
+      // Update UI for current winner
+      setState((prev) => ({
+        ...prev,
+        isSpinning: true,
+        statusText: isLastWinner ? "¡ÚLTIMO GANADOR!" : `Mostrando ganador ${i + 1} de ${remainingTickets.length}`,
+        winningCode: targetCode,
+        showTicket: true,
+        currentTicketIndex: prev.currentTicketIndex + 1,
+      }));
+
+      // Trigger reel animation
+      if (reelStageRef.current) {
+        reelStageRef.current.spin(targetCode);
+      }
+
+      // Trigger confetti only for the last winner
+      if (isLastWinner && confettiRef.current) {
+        confettiRef.current.fire();
+      }
+
+      // Wait for animation to complete (500ms + 100ms pause)
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    }
+
+    // After all winners are shown, mark the round as drawn
+    try {
+      const allRoundTickets = allTicketsData[round] || [];
+      const lastWinner = allRoundTickets.find((w: Winner) => w.code === remainingTickets[remainingTickets.length - 1]);
+
+      if (lastWinner && lastWinner.id) {
+        await markTicketAsDrawn(round);
+        await fetchTickets(); // Refresh data
+      }
+    } catch (error) {
+      console.error("Error marking round as drawn:", error);
+    } finally {
+      setIsShowingAll(false);
     }
   };
 
@@ -435,7 +508,7 @@ export default function RifacilPage() {
                 {currentSubView === "winners" && (
                   <>
                     <th>C.I.</th>
-                    <th>NOMBRE</th>
+                    <th>GANADOR</th>
                   </>
                 )}
               </tr>
@@ -558,37 +631,41 @@ export default function RifacilPage() {
               <span>{state.statusText}</span>
             </div>
 
-            <button
-              onClick={() => handleSpin(round)}
-              disabled={state.isSpinning || state.tickets.length === 0 || isRaffleComplete}
-              className={`px-14 py-4 rounded-lg border-none cursor-pointer font-black text-lg uppercase tracking-wider text-white transition-all duration-200 ${
-                isRaffleComplete ? "opacity-50 cursor-not-allowed" : ""
-              }`}
-              style={{
-                background: isRaffleComplete
-                  ? "linear-gradient(135deg, #6b7280 0%, #4b5563 100%)"
-                  : "linear-gradient(135deg, #F9A826 0%, #d97706 100%)",
-                boxShadow: isRaffleComplete
-                  ? "0 10px 20px -5px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255,255,255,0.1)"
-                  : "0 10px 20px -5px rgba(249, 168, 38, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)",
-              }}
-              onMouseEnter={(e) => {
-                if (!isRaffleComplete) {
-                  (e.target as HTMLButtonElement).style.transform = "translateY(-2px)";
-                  (e.target as HTMLButtonElement).style.boxShadow =
-                    "0 15px 30px -5px rgba(249, 168, 38, 0.6), inset 0 1px 0 rgba(255,255,255,0.3)";
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!isRaffleComplete) {
-                  (e.target as HTMLButtonElement).style.transform = "translateY(0)";
-                  (e.target as HTMLButtonElement).style.boxShadow =
-                    "0 10px 20px -5px rgba(249, 168, 38, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)";
-                }
-              }}
-            >
-              {isRaffleComplete ? "RONDA FINALIZADA" : state.isSpinning ? "GIRANDO" : "GENERAR GANADOR"}
-            </button>
+            <div className="flex flex-col gap-4 w-full max-w-md">
+              {!isRaffleComplete && state.currentTicketIndex < totalPrizes && (
+                <button
+                  onClick={() => showAllWinnersRapidly(round)}
+                  disabled={state.isSpinning || state.tickets.length === 0 || isRaffleComplete}
+                  className={`px-14 py-4 rounded-lg border-none cursor-pointer font-black text-lg uppercase tracking-wider text-white transition-all duration-200 ${
+                    isRaffleComplete ? "opacity-50 cursor-not-allowed" : ""
+                  }`}
+                  style={{
+                    background: isRaffleComplete
+                      ? "linear-gradient(135deg, #6b7280 0%, #4b5563 100%)"
+                      : "linear-gradient(135deg, #F9A826 0%, #d97706 100%)",
+                    boxShadow: isRaffleComplete
+                      ? "0 10px 20px -5px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255,255,255,0.1)"
+                      : "0 10px 20px -5px rgba(249, 168, 38, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)",
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isRaffleComplete) {
+                      (e.target as HTMLButtonElement).style.transform = "translateY(-2px)";
+                      (e.target as HTMLButtonElement).style.boxShadow =
+                        "0 15px 30px -5px rgba(249, 168, 38, 0.6), inset 0 1px 0 rgba(255,255,255,0.3)";
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isRaffleComplete) {
+                      (e.target as HTMLButtonElement).style.transform = "translateY(0)";
+                      (e.target as HTMLButtonElement).style.boxShadow =
+                        "0 10px 20px -5px rgba(249, 168, 38, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)";
+                    }
+                  }}
+                >
+                  {isShowingAll ? "MOSTRANDO GANADORES..." : "GENERAR GANADORES"}
+                </button>
+              )}
+            </div>
           </div>
 
           <ConfettiCanvas ref={confettiRef} />
