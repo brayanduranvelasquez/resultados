@@ -1,7 +1,7 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
-import { Maximize2, Minimize2 } from "lucide-react"
+import { useState, useEffect, useRef, useCallback } from "react"
+import { Maximize2, Minimize2, Loader2 } from "lucide-react"
 import ReelStage from "@/components/reel-stage"
 import TicketModal from "@/components/ticket-modal"
 import ConfettiCanvas from "@/components/confetti-canvas"
@@ -62,6 +62,32 @@ const PRIZE_POOL = [
   "Procesadora de Alimentos 400w",
 ]
 
+interface Award {
+  id: string
+  raffle_id: string
+  product_service_category_id: number
+  name: string
+  description: string
+  image_url: string
+  value: number
+  createdAt: string
+  updatedAt: string
+}
+
+interface Winner {
+  id: number
+  award_id: string
+  code: string
+  first_name: string
+  last_name: string
+  dni: string
+  position: number
+  drawn: boolean
+  createdAt: string
+  updatedAt: string
+  award: Award
+}
+
 interface LotteryItem {
   id: number
   code: string
@@ -77,6 +103,10 @@ export default function RifacilPage() {
   const [lotteryData, setLotteryData] = useState<LotteryItem[]>([])
   const [currentTab, setCurrentTab] = useState("live")
   const [currentSubView, setCurrentSubView] = useState("tickets")
+  const [winners, setWinners] = useState<{ [key: number]: Winner[] }>({ 1: [], 2: [], 3: [] })
+  const [isLoading, setIsLoading] = useState(true)
+  const [isInitialLoading, setIsInitialLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   const [round1State, setRound1State] = useState({
     isSpinning: false,
@@ -107,6 +137,52 @@ export default function RifacilPage() {
 
   const confettiRef = useRef<{ fire: () => void } | null>(null)
   const reelStageRef = useRef<{ spin: (code: string) => void } | null>(null)
+
+  const fetchWinners = useCallback(async (round: number) => {
+    try {
+      const response = await fetch(`https://h01pbf9c-3333.use2.devtunnels.ms/winners/giveaways/${round}`)
+      if (!response.ok) {
+        throw new Error(`Error fetching round ${round} winners`)
+      }
+      const result = await response.json()
+      if (result.message === "Sorteo obtenido" && result.data && result.data.length > 0) {
+        // Sort winners by position
+        const sortedWinners = [...result.data].sort((a: Winner, b: Winner) => a.position - b.position)
+        
+        setWinners(prev => ({
+          ...prev,
+          [round]: sortedWinners
+        }))
+        
+        // Update lottery data with winners
+        setLotteryData(prevData => {
+          const newData = [...prevData]
+          sortedWinners.forEach((winner: Winner) => {
+            // Find the winner by position in the current round
+            const winnerIndex = newData.findIndex(
+              item => item.round === round && 
+              item.id === winner.position // Match by position in the round
+            )
+            
+            if (winnerIndex !== -1) {
+              newData[winnerIndex] = {
+                ...newData[winnerIndex],
+                code: winner.code, // Use the code from the API
+                revealed: true,
+                prize: winner.award.name,
+                fullname: `${winner.first_name} ${winner.last_name}`.toUpperCase(),
+                cedula: winner.dni
+              }
+            }
+          })
+          return newData
+        })
+      }
+    } catch (err) {
+      setError(`Error al cargar los ganadores de la ronda ${round}: ${err instanceof Error ? err.message : String(err)}`)
+      console.error(`Error fetching round ${round} winners:`, err)
+    }
+  }, [])
 
   useEffect(() => {
     const data: LotteryItem[] = []
@@ -187,7 +263,23 @@ export default function RifacilPage() {
     setRound1State((prev) => ({ ...prev, tickets: round1Tickets }))
     setRound2State((prev) => ({ ...prev, tickets: round2Tickets }))
     setRound3State((prev) => ({ ...prev, tickets: round3Tickets }))
-  }, [])
+    
+    // Fetch winners for all rounds
+    const fetchAllWinners = async () => {
+      setIsLoading(true)
+      try {
+        await Promise.all([1, 2, 3].map(round => fetchWinners(round)))
+      } catch (err) {
+        console.error('Error fetching winners:', err)
+        setError(`Error al cargar los ganadores: ${err instanceof Error ? err.message : String(err)}`)
+      } finally {
+        setIsLoading(false)
+        setIsInitialLoading(false)
+      }
+    }
+    
+    fetchAllWinners()
+  }, [fetchWinners])
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -292,22 +384,43 @@ export default function RifacilPage() {
   }
 
   const renderTable = () => {
+    if (isLoading) {
+      return (
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="w-12 h-12 text-orange-500 animate-spin" />
+          <span className="ml-2 text-lg">Cargando ganadores...</span>
+        </div>
+      )
+    }
+
+    if (error) {
+      return (
+        <div className="p-4 text-center text-red-500">
+          {error}
+        </div>
+      )
+    }
+
     let data: LotteryItem[] = []
     let title = ""
     let subtitle = ""
+    let roundWinners: Winner[] = []
 
     if (currentTab === "r1") {
       data = getRoundData(1, currentSubView)
+      roundWinners = winners[1] || []
       title = "Ronda 1"
-      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores Revelados"
+      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores"
     } else if (currentTab === "r2") {
       data = getRoundData(2, currentSubView)
+      roundWinners = winners[2] || []
       title = "Ronda 2"
-      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores Revelados"
+      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores"
     } else if (currentTab === "r3") {
       data = getRoundData(3, currentSubView)
+      roundWinners = winners[3] || []
       title = "Ronda 3"
-      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores Revelados"
+      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores"
     }
 
     return (
@@ -333,24 +446,40 @@ export default function RifacilPage() {
                   <>
                     <th>C.I.</th>
                     <th>NOMBRE</th>
+                    <th>POSICIÓN</th>
                   </>
                 )}
               </tr>
             </thead>
             <tbody>
-              {data.map((item) => (
-                <tr key={item.id} className={item.revealed ? "row-revealed" : "row-pending"}>
-                  <td className="col-index">{item.id}</td>
-                  <td className="col-code">{item.code}</td>
-                  <td className="col-prize">{item.prize}</td>
-                  {currentSubView === "winners" && (
-                    <>
-                      <td>{item.cedula}</td>
-                      <td>{item.fullname}</td>
-                    </>
-                  )}
-                </tr>
-              ))}
+              {currentSubView === "winners" ? (
+                roundWinners.length > 0 ? (
+                  roundWinners.map((winner) => (
+                    <tr key={winner.id} className="row-revealed">
+                      <td className="col-index">{winner.id}</td>
+                      <td className="col-code">{winner.code}</td>
+                      <td className="col-prize">{winner.award.name}</td>
+                      <td>{winner.dni}</td>
+                      <td>{`${winner.first_name} ${winner.last_name}`}</td>
+                      <td className="font-bold">{winner.position}°</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={6} className="text-center py-4 text-gray-400">
+                      No hay ganadores registrados aún
+                    </td>
+                  </tr>
+                )
+              ) : (
+                data.map((item) => (
+                  <tr key={item.id} className={item.revealed ? "row-revealed" : "row-pending"}>
+                    <td className="col-index">{item.id}</td>
+                    <td className="col-code">{item.code}</td>
+                    <td className="col-prize">{item.prize}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -479,6 +608,19 @@ export default function RifacilPage() {
           </div>
 
           <ConfettiCanvas ref={confettiRef} />
+        </div>
+      </div>
+    )
+  }
+
+  // Show full screen loader during initial data loading
+  if (isInitialLoading) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-80 z-50">
+        <div className="text-center p-8 bg-white rounded-lg shadow-xl">
+          <Loader2 className="w-16 h-16 text-orange-500 animate-spin mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-800">Cargando datos del sorteo</h2>
+          <p className="text-gray-600 mt-2">Por favor espere mientras se cargan los datos...</p>
         </div>
       </div>
     )
