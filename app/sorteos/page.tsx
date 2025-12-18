@@ -1,69 +1,69 @@
-"use client"
+"use client";
 
-import { useState, useEffect, useRef, useCallback } from "react"
-import { Maximize2, Minimize2, Loader2 } from "lucide-react"
-import ReelStage from "@/components/reel-stage"
-import ConfettiCanvas from "@/components/confetti-canvas"
-import { useAuth } from "@/contexts/AuthContext"
-import { useRouter } from "next/navigation"
-import { apiRequest } from "@/lib/api"
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Maximize2, Minimize2, Loader2 } from "lucide-react";
+import ReelStage from "@/components/reel-stage";
+import ConfettiCanvas from "@/components/confetti-canvas";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRouter } from "next/navigation";
+import { apiRequest } from "@/lib/api";
 
 interface Award {
-  id: string
-  raffle_id: string
-  product_service_category_id: number
-  name: string
-  description: string
-  image_url: string
-  value: number
-  createdAt: string
-  updatedAt: string
+  id: string;
+  raffle_id: string;
+  product_service_category_id: number;
+  name: string;
+  description: string;
+  image_url: string;
+  value: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 interface Winner {
-  id: number
-  award_id: string
-  code: string
-  first_name: string
-  last_name: string
-  dni: string
-  position: number
-  drawn: boolean
-  createdAt: string
-  updatedAt: string
-  award: Award
+  id: number;
+  award_id: string;
+  code: string;
+  first_name: string;
+  last_name: string;
+  dni: string;
+  position: number;
+  drawn: boolean;
+  createdAt: string;
+  updatedAt: string;
+  award: Award;
 }
 
 interface LotteryItem {
-  id: number
-  code: string
-  prize: string
-  cedula: string
-  fullname: string
-  revealed: boolean
-  round: number
+  id: number;
+  code: string;
+  prize: string;
+  cedula: string;
+  fullname: string;
+  revealed: boolean;
+  round: number;
 }
 
 export default function RifacilPage() {
-  const { isAuthenticated } = useAuth()
-  const router = useRouter()
+  const { isAuthenticated } = useAuth();
+  const router = useRouter();
 
   useEffect(() => {
     if (!isAuthenticated) {
-      router.push('/')
+      router.push("/");
     }
-  }, [isAuthenticated, router])
+  }, [isAuthenticated, router]);
 
-  const [isFullscreen, setIsFullscreen] = useState(false)
-  const [lotteryData, setLotteryData] = useState<LotteryItem[]>([])
-  const [currentTab, setCurrentTab] = useState("live")
-  const [currentSubView, setCurrentSubView] = useState("tickets")
-  const [winners, setWinners] = useState<{ [key: number]: Winner[] }>({ 1: [], 2: [], 3: [] })
-  const [isLoading, setIsLoading] = useState(true)
-  const [isInitialLoading, setIsInitialLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [tickets, setTickets] = useState<{ [key: number]: string[] }>({ 1: [], 2: [], 3: [] })
-  const [allTicketsData, setAllTicketsData] = useState<{ [key: number]: Winner[] }>({ 1: [], 2: [], 3: [] })
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [lotteryData, setLotteryData] = useState<LotteryItem[]>([]);
+  const [currentTab, setCurrentTab] = useState("live");
+  const [currentSubView, setCurrentSubView] = useState("tickets");
+  const [winners, setWinners] = useState<{ [key: number]: Winner[] }>({ 1: [], 2: [], 3: [] });
+  const [isLoading, setIsLoading] = useState(true);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [tickets, setTickets] = useState<{ [key: number]: string[] }>({ 1: [], 2: [], 3: [] });
+  const [allTicketsData, setAllTicketsData] = useState<{ [key: number]: Winner[] }>({ 1: [], 2: [], 3: [] });
 
   const [round1State, setRound1State] = useState({
     isSpinning: false,
@@ -72,7 +72,7 @@ export default function RifacilPage() {
     winningCode: "------",
     currentTicketIndex: 0,
     tickets: [] as string[],
-  })
+  });
 
   const [round2State, setRound2State] = useState({
     isSpinning: false,
@@ -81,7 +81,7 @@ export default function RifacilPage() {
     winningCode: "------",
     currentTicketIndex: 0,
     tickets: [] as string[],
-  })
+  });
 
   const [round3State, setRound3State] = useState({
     isSpinning: false,
@@ -90,44 +90,45 @@ export default function RifacilPage() {
     winningCode: "------",
     currentTicketIndex: 0,
     tickets: [] as string[],
-  })
+  });
 
-  const confettiRef = useRef<{ fire: () => void } | null>(null)
-  const reelStageRef = useRef<{ spin: (code: string) => void } | null>(null)
+  const confettiRef = useRef<{ fire: () => void } | null>(null);
+  const reelStageRef = useRef<{ spin: (code: string) => void } | null>(null);
 
   const fetchTickets = useCallback(async () => {
     try {
       setIsLoading(true);
       // Fetch all tickets for each round using apiRequest
       const [round1Data, round2Data, round3Data] = await Promise.all([
-        apiRequest('/winners/giveaways/1'),
-        apiRequest('/winners/giveaways/2'),
-        apiRequest('/winners/giveaways/3')
+        apiRequest("/winners/giveaways/1"),
+        apiRequest("/winners/giveaways/2"),
+        apiRequest("/winners/giveaways/3"),
       ]);
 
       // Store ALL tickets data (including non-drawn) for spinning
       setAllTicketsData({
         1: round1Data.data || [],
         2: round2Data.data || [],
-        3: round3Data.data || []
+        3: round3Data.data || [],
       });
 
       const processRoundDataForDisplay = (data: any, round: number) => {
         if (!data.data || !Array.isArray(data.data)) return [];
-        
+
         // Filter only drawn winners for DISPLAY
         const drawnWinners = data.data.filter((winner: any) => winner.drawn === true);
-        
+
         return drawnWinners.map((winner: any, index: number) => ({
           id: (round - 1) * 100 + index + 1,
-          code: winner.code || '--------',
+          code: winner.code || "--------",
           prize: winner.award?.name || `Premio ${index + 1} - Ronda ${round}`,
-          cedula: winner.dni || 'N/A',
-          fullname: winner.first_name && winner.last_name 
-            ? `${winner.first_name} ${winner.last_name}`.toUpperCase() 
-            : 'GANADOR POR ANUNCIAR',
+          cedula: winner.dni || "N/A",
+          fullname:
+            winner.first_name && winner.last_name
+              ? `${winner.first_name} ${winner.last_name}`.toUpperCase()
+              : "GANADOR POR ANUNCIAR",
           revealed: true,
-          round: round
+          round: round,
         }));
       };
 
@@ -152,7 +153,7 @@ export default function RifacilPage() {
       setTickets({
         1: allRound1Codes,
         2: allRound2Codes,
-        3: allRound3Codes
+        3: allRound3Codes,
       });
 
       // Calculate current ticket index based on how many are already drawn
@@ -161,36 +162,38 @@ export default function RifacilPage() {
       const round3DrawnCount = round3Data.data?.filter((w: any) => w.drawn === true).length || 0;
 
       // Initialize round states with ALL ticket counts and correct index
-      setRound1State(prev => ({
+      setRound1State((prev) => ({
         ...prev,
         tickets: allRound1Codes,
         currentTicketIndex: round1DrawnCount,
-        statusText: `Preparado para comenzar`
+        statusText: `Preparado para comenzar`,
       }));
 
-      setRound2State(prev => ({
+      setRound2State((prev) => ({
         ...prev,
         tickets: allRound2Codes,
         currentTicketIndex: round2DrawnCount,
-        statusText: `Preparado para comenzar`
+        statusText: `Preparado para comenzar`,
       }));
 
-      setRound3State(prev => ({
+      setRound3State((prev) => ({
         ...prev,
         tickets: allRound3Codes,
         currentTicketIndex: round3DrawnCount,
-        statusText: `Preparado para comenzar`
+        statusText: `Preparado para comenzar`,
       }));
 
-      // Update winners state with only drawn winners
+      // Update winners state with only drawn winners, sorted by position in descending order (newest first)
       setWinners({
-        1: round1Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => a.position - b.position) || [],
-        2: round2Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => a.position - b.position) || [],
-        3: round3Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => a.position - b.position) || []
+        1:
+          round1Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => b.position - a.position) || [],
+        2:
+          round2Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => b.position - a.position) || [],
+        3:
+          round3Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => b.position - a.position) || [],
       });
-      
     } catch (err) {
-      console.error('Error fetching tickets:', err);
+      console.error("Error fetching tickets:", err);
       setError(`Error al cargar los tickets: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setIsLoading(false);
@@ -200,47 +203,47 @@ export default function RifacilPage() {
 
   useEffect(() => {
     fetchTickets();
-  }, [])
+  }, []);
 
   useEffect(() => {
     // Only poll when viewing tickets or winners tabs (not live view)
-    if (currentSubView === 'tickets' || currentSubView === 'winners') {
+    if (currentSubView === "tickets" || currentSubView === "winners") {
       const pollInterval = setInterval(() => {
         fetchTickets();
       }, 5000); // Poll every 5 seconds instead of 1
-      
+
       return () => clearInterval(pollInterval);
     }
-  }, [currentSubView, fetchTickets])
+  }, [currentSubView, fetchTickets]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().then(() => setIsFullscreen(true))
+      document.documentElement.requestFullscreen().then(() => setIsFullscreen(true));
     } else {
       if (document.exitFullscreen) {
-        document.exitFullscreen().then(() => setIsFullscreen(false))
+        document.exitFullscreen().then(() => setIsFullscreen(false));
       }
     }
-  }
+  };
 
   useEffect(() => {
     const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement)
-    }
+      setIsFullscreen(!!document.fullscreenElement);
+    };
 
-    document.addEventListener("fullscreenchange", handleFullscreenChange)
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
     return () => {
-      document.removeEventListener("fullscreenchange", handleFullscreenChange)
-    }
-  }, [])
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+    };
+  }, []);
 
   const markTicketAsDrawn = async (winnerId: number) => {
     try {
-      console.log('🚀 Marking ticket as drawn:', winnerId);
+      console.log("🚀 Marking ticket as drawn:", winnerId);
       const result = await apiRequest(`/winners/drawn/${winnerId}`, {
-        method: 'POST'
+        method: "POST",
       });
-      console.log('✅ Ticket marked as drawn successfully:', result);
+      console.log("✅ Ticket marked as drawn successfully:", result);
       return result;
     } catch (err) {
       console.error(`❌ Error marking ticket ${winnerId} as drawn:`, err);
@@ -249,161 +252,159 @@ export default function RifacilPage() {
   };
 
   const handleSpin = async (round: number) => {
-    let state, setState, totalPrizes
+    let state, setState, totalPrizes;
 
     if (round === 1) {
-      state = round1State
-      setState = setRound1State
-      totalPrizes = state.tickets.length
+      state = round1State;
+      setState = setRound1State;
+      totalPrizes = state.tickets.length;
     } else if (round === 2) {
-      state = round2State
-      setState = setRound2State
-      totalPrizes = state.tickets.length
+      state = round2State;
+      setState = setRound2State;
+      totalPrizes = state.tickets.length;
     } else {
-      state = round3State
-      setState = setRound3State
-      totalPrizes = state.tickets.length
+      state = round3State;
+      setState = setRound3State;
+      totalPrizes = state.tickets.length;
     }
 
     // Verificar si ya se alcanzó el límite de premios o no hay tickets
     if (state.isSpinning || state.tickets.length === 0 || state.currentTicketIndex >= totalPrizes) {
-      return
+      return;
     }
 
-    const targetCode = state.tickets[state.currentTicketIndex]
-    const isLastPrize = state.currentTicketIndex === totalPrizes - 1
-    
-    console.log('=== HANDLE SPIN DEBUG ===');
-    console.log('Round:', round);
-    console.log('Current ticket index:', state.currentTicketIndex);
-    console.log('Target code:', targetCode);
-    console.log('All tickets data for round:', allTicketsData[round]);
-    
+    const targetCode = state.tickets[state.currentTicketIndex];
+    const isLastPrize = state.currentTicketIndex === totalPrizes - 1;
+
+    console.log("=== HANDLE SPIN DEBUG ===");
+    console.log("Round:", round);
+    console.log("Current ticket index:", state.currentTicketIndex);
+    console.log("Target code:", targetCode);
+    console.log("All tickets data for round:", allTicketsData[round]);
+
     // Actualizar el estado para mostrar el mensaje de búsqueda
-    setState(prev => ({ ...prev, isSpinning: true, statusText: isLastPrize ? "ÚLTIMO PREMIO!" : "BUSCANDO GANADOR..." }))
+    setState((prev) => ({
+      ...prev,
+      isSpinning: true,
+      statusText: isLastPrize ? "ÚLTIMO PREMIO!" : "BUSCANDO GANADOR...",
+    }));
 
     // Pequeño retraso para asegurar que el estado se actualizó
-    await new Promise(resolve => setTimeout(resolve, 50))
+    await new Promise((resolve) => setTimeout(resolve, 50));
 
     // Iniciar animación de rodillos
     if (reelStageRef.current) {
-      reelStageRef.current.spin(targetCode)
+      reelStageRef.current.spin(targetCode);
     }
 
     // Después de 3 segundos, mostrar resultado
     setTimeout(async () => {
-      setState((prev) => ({ 
-        ...prev, 
-        isSpinning: false, 
-        statusText: isLastPrize ? "¡ÚLTIMO GANADOR!" : "¡CÓDIGO ENCONTRADO!" 
-      }))
+      setState((prev) => ({
+        ...prev,
+        isSpinning: false,
+        statusText: isLastPrize ? "¡ÚLTIMO GANADOR!" : "¡CÓDIGO ENCONTRADO!",
+      }));
 
       if (confettiRef.current) {
-        confettiRef.current.fire()
+        confettiRef.current.fire();
       }
 
       // Find the winner ID from ALL tickets data (not just drawn)
       const allRoundTickets = allTicketsData[round] || [];
-      console.log('=== POST DEBUG ===');
-      console.log('All round tickets:', allRoundTickets);
-      console.log('Looking for code:', targetCode);
-      
+      console.log("=== POST DEBUG ===");
+      console.log("All round tickets:", allRoundTickets);
+      console.log("Looking for code:", targetCode);
+
       const winnerData = allRoundTickets.find((w: Winner) => w.code === targetCode);
-      console.log('Winner data found:', winnerData);
-      
+      console.log("Winner data found:", winnerData);
+
       if (winnerData && winnerData.id) {
-        console.log('✅ Calling markTicketAsDrawn with ID:', winnerData.id);
+        console.log("✅ Calling markTicketAsDrawn with ID:", winnerData.id);
         try {
           await markTicketAsDrawn(winnerData.id);
-          console.log('✅ POST completed successfully');
+          console.log("✅ POST completed successfully");
         } catch (error) {
-          console.error('❌ Error in markTicketAsDrawn:', error);
+          console.error("❌ Error in markTicketAsDrawn:", error);
         }
-        
+
         // Wait a bit for backend to update
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await new Promise((resolve) => setTimeout(resolve, 500));
       } else {
-        console.error('❌ No winner data found for code:', targetCode);
-        console.error('Available codes in allRoundTickets:', allRoundTickets.map((w: Winner) => w.code));
+        console.error("❌ No winner data found for code:", targetCode);
+        console.error(
+          "Available codes in allRoundTickets:",
+          allRoundTickets.map((w: Winner) => w.code)
+        );
       }
 
       setTimeout(async () => {
         // Solo incrementar el índice si no es el último premio
-        const newIndex = isLastPrize ? state.currentTicketIndex : state.currentTicketIndex + 1
-        
+        const newIndex = isLastPrize ? state.currentTicketIndex : state.currentTicketIndex + 1;
+
         setState((prev) => ({
           ...prev,
           winningCode: targetCode,
           showTicket: true,
           currentTicketIndex: newIndex,
-        }))
+        }));
 
         setLotteryData((prevData) =>
           prevData.map((item) =>
-            item.code === targetCode && item.round === round ? { ...item, revealed: true } : item,
-          ),
-        )
-        
+            item.code === targetCode && item.round === round ? { ...item, revealed: true } : item
+          )
+        );
+
         // Refresh data after marking as drawn
         await fetchTickets();
-      }, 200)
-    }, 3000)
-  }
+      }, 200);
+    }, 3000);
+  };
 
   const switchTab = (tab: string, subView = "tickets") => {
-    setCurrentTab(tab)
-    setCurrentSubView(subView)
-  }
+    setCurrentTab(tab);
+    setCurrentSubView(subView);
+  };
 
   const getRoundData = (round: number, view: string) => {
-    const roundData = lotteryData.filter((item) => item.round === round);
-    
+    // Get all items for the round
+    let roundData = [...lotteryData.filter((item) => item.round === round)];
+
+    // Sort by position in descending order (newest first)
+    roundData.sort((a, b) => b.id - a.id);
+
     if (view === "tickets") {
       return roundData;
     } else {
       // For winners view, show revealed tickets or tickets that have been drawn
-      return roundData.filter(item => item.revealed);
+      return roundData.filter((item) => item.revealed);
     }
-  }
+  };
 
   const renderTable = () => {
-    if (isLoading) {
-      return (
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="w-12 h-12 text-orange-500 animate-spin" />
-          <span className="ml-2 text-lg">Cargando ganadores...</span>
-        </div>
-      )
-    }
-
     if (error) {
-      return (
-        <div className="p-4 text-center text-red-500">
-          {error}
-        </div>
-      )
+      return <div className="p-4 text-center text-red-500">{error}</div>;
     }
 
-    let data: LotteryItem[] = []
-    let title = ""
-    let subtitle = ""
-    let roundWinners: Winner[] = []
+    let data: LotteryItem[] = [];
+    let title = "";
+    let subtitle = "";
+    let roundWinners: Winner[] = [];
 
     if (currentTab === "r1") {
-      data = getRoundData(1, currentSubView)
-      roundWinners = winners[1] || []
-      title = "Ronda 1"
-      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores"
+      data = getRoundData(1, currentSubView);
+      roundWinners = winners[1] || [];
+      title = "Ronda 1";
+      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores";
     } else if (currentTab === "r2") {
-      data = getRoundData(2, currentSubView)
-      roundWinners = winners[2] || []
-      title = "Ronda 2"
-      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores"
+      data = getRoundData(2, currentSubView);
+      roundWinners = winners[2] || [];
+      title = "Ronda 2";
+      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores";
     } else if (currentTab === "r3") {
-      data = getRoundData(3, currentSubView)
-      roundWinners = winners[3] || []
-      title = "Ronda 3"
-      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores"
+      data = getRoundData(3, currentSubView);
+      roundWinners = winners[3] || [];
+      title = "Ronda 3";
+      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores";
     }
 
     return (
@@ -467,28 +468,28 @@ export default function RifacilPage() {
           </table>
         </div>
       </section>
-    )
-  }
+    );
+  };
 
   const renderLiveView = (round: number) => {
-    let state, totalPrizes, roundName
+    let state, totalPrizes, roundName;
     if (round === 1) {
-      state = round1State
-      totalPrizes = 50
-      roundName = 'PRIMERA RONDA'
+      state = round1State;
+      totalPrizes = 50;
+      roundName = "PRIMERA RONDA";
     } else if (round === 2) {
-      state = round2State
-      totalPrizes = 50
-      roundName = 'SEGUNDA RONDA'
+      state = round2State;
+      totalPrizes = 50;
+      roundName = "SEGUNDA RONDA";
     } else {
-      state = round3State
-      totalPrizes = 42
-      roundName = 'TERCERA RONDA'
+      state = round3State;
+      totalPrizes = 42;
+      roundName = "TERCERA RONDA";
     }
 
-    const currentPrize = state.currentTicketIndex + 1
-    const isRaffleComplete = currentPrize > totalPrizes
-    const prizeText = isRaffleComplete ? 'SORTEO FINALIZADO' : `Premio: ${currentPrize}/${totalPrizes}`
+    const currentPrize = state.currentTicketIndex + 1;
+    const isRaffleComplete = currentPrize > totalPrizes;
+    const prizeText = isRaffleComplete ? "SORTEO FINALIZADO" : `Premio: ${currentPrize}/${totalPrizes}`;
 
     return (
       <div
@@ -526,28 +527,18 @@ export default function RifacilPage() {
               <ReelStage ref={reelStageRef} />
             ) : (
               <div className="text-center animate-pulse">
-                <div className="text-6xl font-black text-yellow-400 mb-6">
-                  {roundName}
-                </div>
-                <div className="text-5xl font-black text-white mb-4">
-                  FINALIZADA
-                </div>
-                <div className="text-2xl text-white opacity-90 mt-8">
-                  ¡Gracias por participar en nuestra rifa!
-                </div>
-                <div className="text-xl text-white opacity-80 mt-4">
-                  Ganadores disponibles en la sección de <strong>Ganadores</strong>
-                </div>
+                <div className="text-6xl font-black text-yellow-400 mb-6">{roundName}</div>
+                <div className="text-5xl font-black text-white mb-4">FINALIZADA</div>
               </div>
             )}
-            <div className={`text-center ${isRaffleComplete ? 'hidden' : ''}`}>
-              <div className="text-4xl font-bold text-white">
-                {prizeText}
-              </div>
+            <div className={`text-center ${isRaffleComplete ? "hidden" : ""}`}>
+              <div className="text-4xl font-bold text-white">{prizeText}</div>
             </div>
           </div>
 
-          <div className={`relative z-10 flex flex-col items-center gap-6 pb-8 mt-4 ${isRaffleComplete ? 'hidden' : ''}`}>
+          <div
+            className={`relative z-10 flex flex-col items-center gap-6 pb-8 mt-4 ${isRaffleComplete ? "hidden" : ""}`}
+          >
             <div
               className="px-5 py-2 rounded-full font-bold text-sm flex items-center gap-2 border"
               style={{
@@ -562,39 +553,41 @@ export default function RifacilPage() {
             <button
               onClick={() => handleSpin(round)}
               disabled={state.isSpinning || state.tickets.length === 0 || isRaffleComplete}
-              className={`px-14 py-4 rounded-lg border-none cursor-pointer font-black text-lg uppercase tracking-wider text-white transition-all duration-200 ${isRaffleComplete ? 'opacity-50 cursor-not-allowed' : ''}`}
+              className={`px-14 py-4 rounded-lg border-none cursor-pointer font-black text-lg uppercase tracking-wider text-white transition-all duration-200 ${
+                isRaffleComplete ? "opacity-50 cursor-not-allowed" : ""
+              }`}
               style={{
-                background: isRaffleComplete 
-                  ? "linear-gradient(135deg, #6b7280 0%, #4b5563 100%)" 
+                background: isRaffleComplete
+                  ? "linear-gradient(135deg, #6b7280 0%, #4b5563 100%)"
                   : "linear-gradient(135deg, #F9A826 0%, #d97706 100%)",
-                boxShadow: isRaffleComplete 
+                boxShadow: isRaffleComplete
                   ? "0 10px 20px -5px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255,255,255,0.1)"
                   : "0 10px 20px -5px rgba(249, 168, 38, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)",
               }}
               onMouseEnter={(e) => {
                 if (!isRaffleComplete) {
-                  (e.target as HTMLButtonElement).style.transform = "translateY(-2px)"
-                  ;(e.target as HTMLButtonElement).style.boxShadow =
-                    "0 15px 30px -5px rgba(249, 168, 38, 0.6), inset 0 1px 0 rgba(255,255,255,0.3)"
+                  (e.target as HTMLButtonElement).style.transform = "translateY(-2px)";
+                  (e.target as HTMLButtonElement).style.boxShadow =
+                    "0 15px 30px -5px rgba(249, 168, 38, 0.6), inset 0 1px 0 rgba(255,255,255,0.3)";
                 }
               }}
               onMouseLeave={(e) => {
                 if (!isRaffleComplete) {
-                  (e.target as HTMLButtonElement).style.transform = "translateY(0)"
-                  ;(e.target as HTMLButtonElement).style.boxShadow =
-                    "0 10px 20px -5px rgba(249, 168, 38, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)"
+                  (e.target as HTMLButtonElement).style.transform = "translateY(0)";
+                  (e.target as HTMLButtonElement).style.boxShadow =
+                    "0 10px 20px -5px rgba(249, 168, 38, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)";
                 }
               }}
             >
-              {isRaffleComplete ? 'RONDA FINALIZADA' : state.isSpinning ? 'GIRANDO' : 'GENERAR GANADOR'}
+              {isRaffleComplete ? "RONDA FINALIZADA" : state.isSpinning ? "GIRANDO" : "GENERAR GANADOR"}
             </button>
           </div>
 
           <ConfettiCanvas ref={confettiRef} />
         </div>
       </div>
-    )
-  }
+    );
+  };
 
   // Show full screen loader during initial data loading
   if (isInitialLoading) {
@@ -606,7 +599,7 @@ export default function RifacilPage() {
           <p className="text-gray-600 mt-2">Por favor espere mientras se cargan los datos...</p>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -690,5 +683,5 @@ export default function RifacilPage() {
         </section>
       )}
     </div>
-  )
+  );
 }
