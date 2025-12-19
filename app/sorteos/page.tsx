@@ -1,70 +1,71 @@
-"use client";
+"use client"
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import { Maximize2, Minimize2, Loader2 } from "lucide-react";
-import ReelStage from "@/components/reel-stage";
-import ConfettiCanvas from "@/components/confetti-canvas";
-import { useAuth } from "@/contexts/AuthContext";
-import { useRouter } from "next/navigation";
-import { apiRequest } from "@/lib/api";
+import { useState, useEffect, useRef, useCallback } from "react"
+import { Maximize2, Minimize2, Loader2, RefreshCw } from "lucide-react"
+import ReelStage from "@/components/reel-stage"
+import ConfettiCanvas from "@/components/confetti-canvas"
+import { useAuth } from "@/contexts/AuthContext"
+import { useRouter } from "next/navigation"
+import { apiRequest } from "@/lib/api"
 
 interface Award {
-  id: string;
-  raffle_id: string;
-  product_service_category_id: number;
-  name: string;
-  description: string;
-  image_url: string;
-  value: number;
-  createdAt: string;
-  updatedAt: string;
+  id: string
+  raffle_id: string
+  product_service_category_id: number
+  name: string
+  description: string
+  image_url: string
+  value: number
+  createdAt: string
+  updatedAt: string
 }
 
 interface Winner {
-  id: number;
-  award_id: string;
-  code: string;
-  first_name: string;
-  last_name: string;
-  dni: string;
-  position: number;
-  drawn: boolean;
-  createdAt: string;
-  updatedAt: string;
-  award: Award;
+  id: number
+  award_id: string
+  code: string
+  first_name: string
+  last_name: string
+  dni: string
+  position: number
+  drawn: boolean
+  createdAt: string
+  updatedAt: string
+  award: Award
 }
 
 interface LotteryItem {
-  id: number;
-  code: string;
-  prize: string;
-  cedula: string;
-  fullname: string;
-  revealed: boolean;
-  round: number;
-  position: number;
+  id: number
+  code: string
+  prize: string
+  cedula: string
+  fullname: string
+  revealed: boolean
+  round: number
+  position: number
 }
 
 export default function RifacilPage() {
-  const { isAuthenticated } = useAuth();
-  const router = useRouter();
+  const { isAuthenticated } = useAuth()
+  const router = useRouter()
 
   useEffect(() => {
     if (!isAuthenticated) {
-      router.push("/");
+      router.push("/")
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, router])
 
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [lotteryData, setLotteryData] = useState<LotteryItem[]>([]);
-  const [currentTab, setCurrentTab] = useState("live");
-  const [currentSubView, setCurrentSubView] = useState("tickets");
-  const [winners, setWinners] = useState<{ [key: number]: Winner[] }>({ 1: [], 2: [], 3: [] });
-  const [isLoading, setIsLoading] = useState(true);
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [tickets, setTickets] = useState<{ [key: number]: string[] }>({ 1: [], 2: [], 3: [] });
-  const [allTicketsData, setAllTicketsData] = useState<{ [key: number]: Winner[] }>({ 1: [], 2: [], 3: [] });
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [lotteryData, setLotteryData] = useState<LotteryItem[]>([])
+  const [currentTab, setCurrentTab] = useState("live")
+  const [currentSubView, setCurrentSubView] = useState("tickets")
+  const [winners, setWinners] = useState<{ [key: number]: Winner[] }>({ 1: [], 2: [], 3: [] })
+  const [isLoading, setIsLoading] = useState(true)
+  const [isInitialLoading, setIsInitialLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [tickets, setTickets] = useState<{ [key: number]: string[] }>({ 1: [], 2: [], 3: [] })
+  const [allTicketsData, setAllTicketsData] = useState<{ [key: number]: Winner[] }>({ 1: [], 2: [], 3: [] })
+  const [completedRounds, setCompletedRounds] = useState<{ [key: number]: boolean }>({ 1: false, 2: false, 3: false })
 
   const [round1State, setRound1State] = useState({
     isSpinning: false,
@@ -73,7 +74,7 @@ export default function RifacilPage() {
     winningCode: "------",
     currentTicketIndex: 0,
     tickets: [] as string[],
-  });
+  })
 
   const [round2State, setRound2State] = useState({
     isSpinning: false,
@@ -82,7 +83,7 @@ export default function RifacilPage() {
     winningCode: "------",
     currentTicketIndex: 0,
     tickets: [] as string[],
-  });
+  })
 
   const [round3State, setRound3State] = useState({
     isSpinning: false,
@@ -91,410 +92,431 @@ export default function RifacilPage() {
     winningCode: "------",
     currentTicketIndex: 0,
     tickets: [] as string[],
-  });
+  })
 
-  const [isShowingAll, setIsShowingAll] = useState(false);
+  const [isShowingAll, setIsShowingAll] = useState(false)
 
-  const confettiRef = useRef<{ fire: () => void } | null>(null);
-  const reelStageRef = useRef<{ spin: (code: string) => void } | null>(null);
+  const confettiRef = useRef<{ fire: () => void } | null>(null)
+  const reelStageRef = useRef<{ spin: (code: string) => void } | null>(null)
 
-  const fetchTickets = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      // Fetch all tickets for each round using apiRequest
-      const [round1Data, round2Data, round3Data] = await Promise.all([
-        apiRequest("/winners/giveaways/1"),
-        apiRequest("/winners/giveaways/2"),
-        apiRequest("/winners/giveaways/3"),
-      ]);
+  const checkRoundCompletion = (roundData: any, totalPrizes: number): boolean => {
+    if (!roundData.data || !Array.isArray(roundData.data)) return false
+    const drawnCount = roundData.data.filter((w: any) => w.drawn === true).length
+    return drawnCount >= totalPrizes
+  }
 
-      // Store ALL tickets data (including non-drawn) for spinning
-      setAllTicketsData({
-        1: round1Data.data || [],
-        2: round2Data.data || [],
-        3: round3Data.data || [],
-      });
+  const fetchTickets = useCallback(
+    async (forceFetchAll = false) => {
+      try {
+        setIsLoading(true)
+        setError(null)
 
-      const processRoundDataForDisplay = (data: any, round: number) => {
-        if (!data.data || !Array.isArray(data.data)) return [];
+        const fetchPromises: Promise<any>[] = []
+        const roundsToFetch: number[] = []
 
-        // Filter only drawn winners for DISPLAY
-        const drawnWinners = data.data.filter((winner: any) => winner.drawn === true);
+        if (forceFetchAll || !completedRounds[1]) {
+          fetchPromises.push(apiRequest("/winners/giveaways/1"))
+          roundsToFetch.push(1)
+        } else {
+          fetchPromises.push(Promise.resolve({ data: allTicketsData[1] }))
+        }
 
-        return drawnWinners.map((winner: any) => ({
-          id: winner.id,
-          code: winner.code || "--------",
-          prize: winner.award?.name || `Premio ${winner.position} - Ronda ${round}`,
-          cedula: winner.dni || "N/A",
-          fullname:
-            winner.first_name && winner.last_name
-              ? `${winner.first_name} ${winner.last_name}`.toUpperCase()
-              : "GANADOR POR ANUNCIAR",
-          revealed: true,
-          round: round,
-          position: winner.position,
-        }));
-      };
+        if (forceFetchAll || !completedRounds[2]) {
+          fetchPromises.push(apiRequest("/winners/giveaways/2"))
+          roundsToFetch.push(2)
+        } else {
+          fetchPromises.push(Promise.resolve({ data: allTicketsData[2] }))
+        }
 
-      const round1Items = processRoundDataForDisplay(round1Data, 1);
-      const round2Items = processRoundDataForDisplay(round2Data, 2);
-      const round3Items = processRoundDataForDisplay(round3Data, 3);
+        if (forceFetchAll || !completedRounds[3]) {
+          fetchPromises.push(apiRequest("/winners/giveaways/3"))
+          roundsToFetch.push(3)
+        } else {
+          fetchPromises.push(Promise.resolve({ data: allTicketsData[3] }))
+        }
 
-      const allItems = [...round1Items, ...round2Items, ...round3Items];
-      setLotteryData(allItems);
+        const [round1Data, round2Data, round3Data] = await Promise.all(fetchPromises)
 
-      // Get ALL codes (not just drawn) for spinning
-      const getAllCodes = (data: any) => {
-        if (!data.data || !Array.isArray(data.data)) return [];
-        return data.data.map((winner: any) => winner.code);
-      };
+        const round1Complete = checkRoundCompletion(round1Data, 50)
+        const round2Complete = checkRoundCompletion(round2Data, 50)
+        const round3Complete = checkRoundCompletion(round3Data, 42)
 
-      const allRound1Codes = getAllCodes(round1Data);
-      const allRound2Codes = getAllCodes(round2Data);
-      const allRound3Codes = getAllCodes(round3Data);
+        setCompletedRounds({
+          1: round1Complete,
+          2: round2Complete,
+          3: round3Complete,
+        })
 
-      // Set up tickets for each round (ALL tickets for spinning)
-      setTickets({
-        1: allRound1Codes,
-        2: allRound2Codes,
-        3: allRound3Codes,
-      });
+        setAllTicketsData({
+          1: round1Data.data || [],
+          2: round2Data.data || [],
+          3: round3Data.data || [],
+        })
 
-      // Calculate current ticket index based on how many are already drawn
-      const round1DrawnCount = round1Data.data?.filter((w: any) => w.drawn === true).length || 0;
-      const round2DrawnCount = round2Data.data?.filter((w: any) => w.drawn === true).length || 0;
-      const round3DrawnCount = round3Data.data?.filter((w: any) => w.drawn === true).length || 0;
+        const processRoundDataForDisplay = (data: any, round: number) => {
+          if (!data.data || !Array.isArray(data.data)) return []
 
-      // Initialize round states with ALL ticket counts and correct index
-      setRound1State((prev) => ({
-        ...prev,
-        tickets: allRound1Codes,
-        currentTicketIndex: round1DrawnCount,
-        statusText: `Preparado para comenzar`,
-      }));
+          const drawnWinners = data.data.filter((winner: any) => winner.drawn === true)
 
-      setRound2State((prev) => ({
-        ...prev,
-        tickets: allRound2Codes,
-        currentTicketIndex: round2DrawnCount,
-        statusText: `Preparado para comenzar`,
-      }));
+          return drawnWinners.map((winner: any) => ({
+            id: winner.id,
+            code: winner.code || "--------",
+            prize: winner.award?.name || `Premio ${winner.position} - Ronda ${round}`,
+            cedula: winner.dni || "N/A",
+            fullname:
+              winner.first_name && winner.last_name
+                ? `${winner.first_name} ${winner.last_name}`.toUpperCase()
+                : "GANADOR POR ANUNCIAR",
+            revealed: true,
+            round: round,
+            position: winner.position,
+          }))
+        }
 
-      setRound3State((prev) => ({
-        ...prev,
-        tickets: allRound3Codes,
-        currentTicketIndex: round3DrawnCount,
-        statusText: `Preparado para comenzar`,
-      }));
+        const round1Items = processRoundDataForDisplay(round1Data, 1)
+        const round2Items = processRoundDataForDisplay(round2Data, 2)
+        const round3Items = processRoundDataForDisplay(round3Data, 3)
 
-      // Update winners state with only drawn winners, sorted by position in ascending order (smallest number first)
-      setWinners({
-        1:
-          round1Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => a.position - b.position) || [],
-        2:
-          round2Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => a.position - b.position) || [],
-        3:
-          round3Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => a.position - b.position) || [],
-      });
-    } catch (err) {
-      console.error("Error fetching tickets:", err);
-      setError(`Error al cargar los tickets: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setIsLoading(false);
-      setIsInitialLoading(false);
-    }
-  }, []);
+        const allItems = [...round1Items, ...round2Items, ...round3Items]
+        setLotteryData(allItems)
+
+        const getAllCodes = (data: any) => {
+          if (!data.data || !Array.isArray(data.data)) return []
+          return data.data.map((winner: any) => winner.code)
+        }
+
+        const allRound1Codes = getAllCodes(round1Data)
+        const allRound2Codes = getAllCodes(round2Data)
+        const allRound3Codes = getAllCodes(round3Data)
+
+        setTickets({
+          1: allRound1Codes,
+          2: allRound2Codes,
+          3: allRound3Codes,
+        })
+
+        const round1DrawnCount = round1Data.data?.filter((w: any) => w.drawn === true).length || 0
+        const round2DrawnCount = round2Data.data?.filter((w: any) => w.drawn === true).length || 0
+        const round3DrawnCount = round3Data.data?.filter((w: any) => w.drawn === true).length || 0
+
+        setRound1State((prev) => ({
+          ...prev,
+          tickets: allRound1Codes,
+          currentTicketIndex: round1DrawnCount,
+          statusText: `Preparado para comenzar`,
+        }))
+
+        setRound2State((prev) => ({
+          ...prev,
+          tickets: allRound2Codes,
+          currentTicketIndex: round2DrawnCount,
+          statusText: `Preparado para comenzar`,
+        }))
+
+        setRound3State((prev) => ({
+          ...prev,
+          tickets: allRound3Codes,
+          currentTicketIndex: round3DrawnCount,
+          statusText: `Preparado para comenzar`,
+        }))
+
+        setWinners({
+          1:
+            round1Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => a.position - b.position) ||
+            [],
+          2:
+            round2Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => a.position - b.position) ||
+            [],
+          3:
+            round3Data.data?.filter((w: Winner) => w.drawn).sort((a: Winner, b: Winner) => a.position - b.position) ||
+            [],
+        })
+      } catch (err) {
+        console.error("Error fetching tickets:", err)
+        setError(`Error al cargar los tickets: ${err instanceof Error ? err.message : String(err)}`)
+      } finally {
+        setIsLoading(false)
+        setIsInitialLoading(false)
+      }
+    },
+    [completedRounds, allTicketsData],
+  )
 
   useEffect(() => {
-    fetchTickets();
-  }, []);
+    fetchTickets(true)
+  }, [])
 
   useEffect(() => {
-    // Only poll when viewing tickets or winners tabs (not live view)
     if (currentSubView === "tickets" || currentSubView === "winners") {
-      const pollInterval = setInterval(() => {
-        fetchTickets();
-      }, 5000); // Poll every 5 seconds instead of 1
+      const allRoundsComplete = completedRounds[1] && completedRounds[2] && completedRounds[3]
 
-      return () => clearInterval(pollInterval);
+      if (!allRoundsComplete) {
+        const pollInterval = setInterval(() => {
+          fetchTickets()
+        }, 5000)
+
+        return () => clearInterval(pollInterval)
+      }
     }
-  }, [currentSubView, fetchTickets]);
+  }, [currentSubView, fetchTickets, completedRounds])
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().then(() => setIsFullscreen(true));
+      document.documentElement.requestFullscreen().then(() => setIsFullscreen(true))
     } else {
       if (document.exitFullscreen) {
-        document.exitFullscreen().then(() => setIsFullscreen(false));
+        document.exitFullscreen().then(() => setIsFullscreen(false))
       }
     }
-  };
+  }
 
   useEffect(() => {
     const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
+      setIsFullscreen(!!document.fullscreenElement)
+    }
 
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("fullscreenchange", handleFullscreenChange)
     return () => {
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-    };
-  }, []);
+      document.removeEventListener("fullscreenchange", handleFullscreenChange)
+    }
+  }, [])
 
   const markTicketAsDrawn = async (roundNumber: number) => {
-    if (isShowingAll) return; // Skip individual marking when showing all winners
+    if (isShowingAll) return
     try {
-      console.log("🚀 Marking next ticket as drawn for round:", roundNumber);
+      console.log("🚀 Marking next ticket as drawn for round:", roundNumber)
       const result = await apiRequest(`/winners/drawn/${roundNumber}`, {
         method: "POST",
-      });
-      console.log(`✅ Next ticket for round ${roundNumber} marked as drawn successfully:`, result);
-      return result;
+      })
+      console.log(`✅ Next ticket for round ${roundNumber} marked as drawn successfully:`, result)
+      return result
     } catch (err) {
-      console.error(`❌ Error marking next ticket for round ${roundNumber} as drawn:`, err);
-      throw err;
+      console.error(`❌ Error marking next ticket for round ${roundNumber} as drawn:`, err)
+      throw err
     }
-  };
+  }
 
   const showAllWinnersRapidly = async (round: number) => {
-    let state, setState, totalPrizes;
+    let state, setState, totalPrizes
 
     if (round === 1) {
-      state = round1State;
-      setState = setRound1State;
-      totalPrizes = 50; // Total prizes for round 1
+      state = round1State
+      setState = setRound1State
+      totalPrizes = 50
     } else if (round === 2) {
-      state = round2State;
-      setState = setRound2State;
-      totalPrizes = 50; // Total prizes for round 2
+      state = round2State
+      setState = setRound2State
+      totalPrizes = 50
     } else {
-      state = round3State;
-      setState = setRound3State;
-      totalPrizes = 42; // Total prizes for round 3
+      state = round3State
+      setState = setRound3State
+      totalPrizes = 42
     }
 
     if (state.isSpinning || state.tickets.length === 0 || state.currentTicketIndex >= totalPrizes) {
-      return;
+      return
     }
 
-    setIsShowingAll(true);
-    const remainingTickets = state.tickets.slice(state.currentTicketIndex);
+    setIsShowingAll(true)
+    const remainingTickets = state.tickets.slice(state.currentTicketIndex)
 
-    // Process all remaining tickets
     for (let i = 0; i < remainingTickets.length; i++) {
-      const isLastWinner = i === remainingTickets.length - 1;
-      const targetCode = remainingTickets[i];
-      const isLastPrize = state.currentTicketIndex + i === totalPrizes - 1;
+      const isLastWinner = i === remainingTickets.length - 1
+      const targetCode = remainingTickets[i]
+      const isLastPrize = state.currentTicketIndex + i === totalPrizes - 1
 
-      // Update UI for current winner
       setState((prev) => ({
         ...prev,
         isSpinning: true,
-        statusText: isLastWinner ? "¡ÚLTIMO GANADOR!" : `Mostrando ganador ${i + 1} de ${remainingTickets.length}`,
+        statusText: isLastWinner ? "¡ÚLTIMO GANADOR!" : `Generando ganador ${i + 1} de ${remainingTickets.length}`,
         winningCode: targetCode,
         showTicket: true,
         currentTicketIndex: prev.currentTicketIndex + 1,
-      }));
+      }))
 
-      // Trigger reel animation
       if (reelStageRef.current) {
-        reelStageRef.current.spin(targetCode);
+        reelStageRef.current.spin(targetCode)
       }
 
-      // Trigger confetti only for the last winner
       if (isLastWinner && confettiRef.current) {
-        confettiRef.current.fire();
+        confettiRef.current.fire()
       }
 
-      // Wait for animation to complete (500ms + 100ms pause)
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      await new Promise((resolve) => setTimeout(resolve, 600))
     }
 
-    // After all winners are shown, mark the round as drawn
     try {
-      const allRoundTickets = allTicketsData[round] || [];
-      const lastWinner = allRoundTickets.find((w: Winner) => w.code === remainingTickets[remainingTickets.length - 1]);
+      const allRoundTickets = allTicketsData[round] || []
+      const lastWinner = allRoundTickets.find((w: Winner) => w.code === remainingTickets[remainingTickets.length - 1])
 
       if (lastWinner && lastWinner.id) {
-        await markTicketAsDrawn(round);
-        await fetchTickets(); // Refresh data
+        await markTicketAsDrawn(round)
+        await fetchTickets()
       }
     } catch (error) {
-      console.error("Error marking round as drawn:", error);
+      console.error("Error marking round as drawn:", error)
     } finally {
-      setIsShowingAll(false);
+      setIsShowingAll(false)
     }
-  };
+  }
 
   const handleSpin = async (round: number) => {
-    let state, setState, totalPrizes;
+    let state, setState, totalPrizes
 
     if (round === 1) {
-      state = round1State;
-      setState = setRound1State;
-      totalPrizes = state.tickets.length;
+      state = round1State
+      setState = setRound1State
+      totalPrizes = state.tickets.length
     } else if (round === 2) {
-      state = round2State;
-      setState = setRound2State;
-      totalPrizes = state.tickets.length;
+      state = round2State
+      setState = setRound2State
+      totalPrizes = state.tickets.length
     } else {
-      state = round3State;
-      setState = setRound3State;
-      totalPrizes = state.tickets.length;
+      state = round3State
+      setState = setRound3State
+      totalPrizes = state.tickets.length
     }
 
-    // Verificar si ya se alcanzó el límite de premios o no hay tickets
     if (state.isSpinning || state.tickets.length === 0 || state.currentTicketIndex >= totalPrizes) {
-      return;
+      return
     }
 
-    const targetCode = state.tickets[state.currentTicketIndex];
-    const isLastPrize = state.currentTicketIndex === totalPrizes - 1;
+    const targetCode = state.tickets[state.currentTicketIndex]
+    const isLastPrize = state.currentTicketIndex === totalPrizes - 1
 
-    console.log("=== HANDLE SPIN DEBUG ===");
-    console.log("Round:", round);
-    console.log("Current ticket index:", state.currentTicketIndex);
-    console.log("Target code:", targetCode);
-    console.log("All tickets data for round:", allTicketsData[round]);
+    console.log("=== HANDLE SPIN DEBUG ===")
+    console.log("Round:", round)
+    console.log("Current ticket index:", state.currentTicketIndex)
+    console.log("Target code:", targetCode)
+    console.log("All tickets data for round:", allTicketsData[round])
 
-    // Actualizar el estado para mostrar el mensaje de búsqueda
     setState((prev) => ({
       ...prev,
       isSpinning: true,
       statusText: isLastPrize ? "ÚLTIMO PREMIO!" : "BUSCANDO GANADOR...",
-    }));
+    }))
 
-    // Pequeño retraso para asegurar que el estado se actualizó
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 50))
 
-    // Iniciar animación de rodillos
     if (reelStageRef.current) {
-      reelStageRef.current.spin(targetCode);
+      reelStageRef.current.spin(targetCode)
     }
 
-    // Después de 3 segundos, mostrar resultado
     setTimeout(async () => {
       setState((prev) => ({
         ...prev,
         isSpinning: false,
         statusText: isLastPrize ? "¡ÚLTIMO GANADOR!" : "¡CÓDIGO ENCONTRADO!",
-      }));
+      }))
 
       if (confettiRef.current) {
-        confettiRef.current.fire();
+        confettiRef.current.fire()
       }
 
-      // Find the winner ID from ALL tickets data (not just drawn)
-      const allRoundTickets = allTicketsData[round] || [];
-      console.log("=== POST DEBUG ===");
-      console.log("All round tickets:", allRoundTickets);
-      console.log("Looking for code:", targetCode);
+      const allRoundTickets = allTicketsData[round] || []
+      console.log("=== POST DEBUG ===")
+      console.log("All round tickets:", allRoundTickets)
+      console.log("Looking for code:", targetCode)
 
-      const winnerData = allRoundTickets.find((w: Winner) => w.code === targetCode);
-      console.log("Winner data found:", winnerData);
+      const winnerData = allRoundTickets.find((w: Winner) => w.code === targetCode)
+      console.log("Winner data found:", winnerData)
 
       if (winnerData && winnerData.id) {
-        console.log("✅ Calling markTicketAsDrawn with ID:", winnerData.id);
+        console.log("✅ Calling markTicketAsDrawn with ID:", winnerData.id)
         try {
-          await markTicketAsDrawn(winnerData.id);
-          console.log("✅ POST completed successfully");
+          await markTicketAsDrawn(winnerData.id)
+          console.log("✅ POST completed successfully")
         } catch (error) {
-          console.error("❌ Error in markTicketAsDrawn:", error);
+          console.error("❌ Error in markTicketAsDrawn:", error)
         }
 
-        // Wait a bit for backend to update
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await new Promise((resolve) => setTimeout(resolve, 500))
       } else {
-        console.error("❌ No winner data found for code:", targetCode);
+        console.error("❌ No winner data found for code:", targetCode)
         console.error(
           "Available codes in allRoundTickets:",
-          allRoundTickets.map((w: Winner) => w.code)
-        );
+          allRoundTickets.map((w: Winner) => w.code),
+        )
       }
 
       setTimeout(async () => {
-        // Solo incrementar el índice si no es el último premio
-        const newIndex = isLastPrize ? state.currentTicketIndex : state.currentTicketIndex + 1;
+        const newIndex = isLastPrize ? state.currentTicketIndex : state.currentTicketIndex + 1
 
         setState((prev) => ({
           ...prev,
           winningCode: targetCode,
           showTicket: true,
           currentTicketIndex: newIndex,
-        }));
+        }))
 
         setLotteryData((prevData) =>
           prevData.map((item) =>
-            item.code === targetCode && item.round === round ? { ...item, revealed: true } : item
-          )
-        );
+            item.code === targetCode && item.round === round ? { ...item, revealed: true } : item,
+          ),
+        )
 
-        // Refresh data after marking as drawn
-        await fetchTickets();
-      }, 200);
-    }, 3000);
-  };
+        await fetchTickets()
+      }, 200)
+    }, 3000)
+  }
 
   const switchTab = (tab: string, subView = "tickets") => {
-    setCurrentTab(tab);
-    setCurrentSubView(subView);
-  };
+    setCurrentTab(tab)
+    setCurrentSubView(subView)
+  }
 
   const getRoundData = (round: number, view: string) => {
-    // Get all items for the round
-    let roundData = [...lotteryData.filter((item) => item.round === round)];
-
-    // Sort by position in ascending order (smallest number first)
-    roundData.sort((a, b) => a.position - b.position);
+    const roundData = [...lotteryData.filter((item) => item.round === round)]
+    roundData.sort((a, b) => a.position - b.position)
 
     if (view === "tickets") {
-      return roundData;
+      return roundData
     } else {
-      // For winners view, show revealed tickets or tickets that have been drawn
-      return roundData.filter((item) => item.revealed);
+      return roundData.filter((item) => item.revealed)
     }
-  };
+  }
 
   const renderTable = () => {
     if (error) {
-      return <div className="p-4 text-center text-red-500">Error de conexión. Compruebe la conexión.</div>;
+      return (
+        <div className="p-8 text-center">
+          <div className="text-red-500 mb-4">{error}</div>
+          <button
+            onClick={() => fetchTickets(true)}
+            disabled={isLoading}
+            className="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-semibold flex items-center gap-2 mx-auto transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <RefreshCw className={`w-5 h-5 ${isLoading ? "animate-spin" : ""}`} />
+            {isLoading ? "Recargando..." : "Volver a cargar"}
+          </button>
+        </div>
+      )
     }
 
-    let data: LotteryItem[] = [];
-    let title = "";
-    let subtitle = "";
-    let roundWinners: Winner[] = [];
+    let data: LotteryItem[] = []
+    let title = ""
+    let subtitle = ""
+    let roundWinners: Winner[] = []
 
     if (currentTab === "r1") {
-      data = getRoundData(1, currentSubView);
-      roundWinners = winners[1] || [];
-      title = "Ronda 1";
-      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores";
+      data = getRoundData(1, currentSubView)
+      roundWinners = winners[1] || []
+      title = "Ronda 1"
+      subtitle = currentSubView === "tickets" ? "Lista de Premios" : "Ganadores"
     } else if (currentTab === "r2") {
-      data = getRoundData(2, currentSubView);
-      roundWinners = winners[2] || [];
-      title = "Ronda 2";
-      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores";
+      data = getRoundData(2, currentSubView)
+      roundWinners = winners[2] || []
+      title = "Ronda 2"
+      subtitle = currentSubView === "tickets" ? "Lista de Premios" : "Ganadores"
     } else if (currentTab === "r3") {
-      data = getRoundData(3, currentSubView);
-      roundWinners = winners[3] || [];
-      title = "Ronda 3";
-      subtitle = currentSubView === "tickets" ? "Lista de Tickets" : "Ganadores";
+      data = getRoundData(3, currentSubView)
+      roundWinners = winners[3] || []
+      title = "Ronda 3"
+      subtitle = currentSubView === "tickets" ? "Lista de Premios" : "Ganadores"
     }
 
     return (
       <section className="section-container active-section a">
-        <div className="table-header">
-          <div>
-            <h2 className="table-title">{title}</h2>
-            <div className="table-subtitle">{subtitle}</div>
-          </div>
-          <div className="text-right text-sm text-gray-400">
-            Total Ítems: <span className="text-white font-bold">{data.length}</span>
-          </div>
-        </div>
-
         <div className="data-table-container">
           <table className="data-table">
             <thead>
@@ -509,7 +531,7 @@ export default function RifacilPage() {
                 {currentSubView === "winners" && (
                   <>
                     <th>C.I.</th>
-                    <th>GANADOR</th>
+                    <th>GANADORES</th>
                   </>
                 )}
               </tr>
@@ -550,28 +572,28 @@ export default function RifacilPage() {
           </table>
         </div>
       </section>
-    );
-  };
+    )
+  }
 
   const renderLiveView = (round: number) => {
-    let state, totalPrizes, roundName;
+    let state, totalPrizes, roundName
     if (round === 1) {
-      state = round1State;
-      totalPrizes = 50;
-      roundName = "PRIMERA RONDA";
+      state = round1State
+      totalPrizes = 50
+      roundName = "PRIMERA RONDA"
     } else if (round === 2) {
-      state = round2State;
-      totalPrizes = 50;
-      roundName = "SEGUNDA RONDA";
+      state = round2State
+      totalPrizes = 50
+      roundName = "SEGUNDA RONDA"
     } else {
-      state = round3State;
-      totalPrizes = 42;
-      roundName = "TERCERA RONDA";
+      state = round3State
+      totalPrizes = 42
+      roundName = "TERCERA RONDA"
     }
 
-    const currentPrize = state.currentTicketIndex + 1;
-    const isRaffleComplete = currentPrize > totalPrizes;
-    const prizeText = isRaffleComplete ? "SORTEO FINALIZADO" : `Premio: ${currentPrize}/${totalPrizes}`;
+    const currentPrize = state.currentTicketIndex + 1
+    const isRaffleComplete = completedRounds[round]
+    const prizeText = isRaffleComplete ? "SORTEO FINALIZADO" : ``
 
     return (
       <div
@@ -650,20 +672,20 @@ export default function RifacilPage() {
                   }}
                   onMouseEnter={(e) => {
                     if (!isRaffleComplete) {
-                      (e.target as HTMLButtonElement).style.transform = "translateY(-2px)";
-                      (e.target as HTMLButtonElement).style.boxShadow =
-                        "0 15px 30px -5px rgba(249, 168, 38, 0.6), inset 0 1px 0 rgba(255,255,255,0.3)";
+                      ;(e.target as HTMLButtonElement).style.transform = "translateY(-2px)"
+                      ;(e.target as HTMLButtonElement).style.boxShadow =
+                        "0 15px 30px -5px rgba(249, 168, 38, 0.6), inset 0 1px 0 rgba(255,255,255,0.3)"
                     }
                   }}
                   onMouseLeave={(e) => {
                     if (!isRaffleComplete) {
-                      (e.target as HTMLButtonElement).style.transform = "translateY(0)";
-                      (e.target as HTMLButtonElement).style.boxShadow =
-                        "0 10px 20px -5px rgba(249, 168, 38, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)";
+                      ;(e.target as HTMLButtonElement).style.transform = "translateY(0)"
+                      ;(e.target as HTMLButtonElement).style.boxShadow =
+                        "0 10px 20px -5px rgba(249, 168, 38, 0.4), inset 0 1px 0 rgba(255,255,255,0.3)"
                     }
                   }}
                 >
-                  {isShowingAll ? "MOSTRANDO GANADORES..." : "GENERAR GANADORES"}
+                  {isShowingAll ? "GENERANDO GANADORES..." : "GENERAR GANADORES"}
                 </button>
               )}
             </div>
@@ -672,10 +694,9 @@ export default function RifacilPage() {
           <ConfettiCanvas ref={confettiRef} />
         </div>
       </div>
-    );
-  };
+    )
+  }
 
-  // Show full screen loader during initial data loading
   if (isInitialLoading) {
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-80 z-50">
@@ -685,14 +706,14 @@ export default function RifacilPage() {
           <p className="text-gray-600 mt-2">Por favor espere mientras se cargan los datos...</p>
         </div>
       </div>
-    );
+    )
   }
 
   return (
     <div className="relative w-full min-h-screen">
       <nav className="navbar">
         <div className="nav-logo">
-          RI<span className="logo-accent">FÁCIL</span> 2025
+          RI<span className="logo-accent">FÁCIL</span>
         </div>
         <div className="nav-menu">
           <div className={`nav-item ${currentTab === "r1" ? "active" : ""}`}>
@@ -769,5 +790,5 @@ export default function RifacilPage() {
         </section>
       )}
     </div>
-  );
+  )
 }
