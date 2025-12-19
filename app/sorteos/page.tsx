@@ -291,6 +291,7 @@ export default function RifacilPage() {
       console.log(`✅ Next ticket for round ${roundNumber} marked as drawn successfully:`, result)
       return result
     } catch (err) {
+      alert("Por favor, compruebe la conexión a internet e intentelo nuevamente.")
       console.error(`❌ Error marking next ticket for round ${roundNumber} as drawn:`, err)
       throw err
     }
